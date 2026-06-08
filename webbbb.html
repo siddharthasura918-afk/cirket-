@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CricketPro - Tournament Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-glass {
+            background: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .hero-gradient {
+            background: radial-gradient(circle at top right, #1e3a8a 0%, #020617 70%);
+        }
+        
+        .live-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        }
+
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            border-color: rgba(59, 130, 246, 0.5);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .nav-link { transition: all 0.2s; }
+        .nav-link.active {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.2) 0%, transparent 100%);
+            border-left: 3px solid #3b82f6;
+            color: #60a5fa;
+        }
+
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+        }
+
+        @keyframes pulse-live {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .animate-pulse-live { animation: pulse-live 1.5s ease-in-out infinite; }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.4s ease-out; }
+
+        .stat-glow { box-shadow: inset 0 0 50px rgba(59, 130, 246, 0.1); }
+
+        .table-row:hover { background: rgba(59, 130, 246, 0.05); }
+        
+        input[type="date"], input[type="time"] { color-scheme: dark; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-72 sidebar-glass z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col">
+        <div class="p-6 flex-shrink-0">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                        <i data-lucide="trophy" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-black tracking-tight">CricketPro</h1>
+                        <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Tournament System</p>
+                    </div>
+                </div>
+                <button class="lg:hidden p-1" onclick="toggleSidebar()"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto px-4 space-y-1" id="main-nav"></nav>
+
+        <div class="p-4 border-t border-white/5 flex-shrink-0">
+            <div id="user-info-container">
+                <button onclick="App.navigate('login')" class="w-full flex items-center gap-3 px-4 py-3 bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 rounded-xl transition-all border border-blue-600/20">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    <span class="font-bold text-sm">Admin Login</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="lg:ml-72 min-h-screen flex flex-col">
+        <header class="h-16 sticky top-0 z-30 glass border-b border-white/5 flex items-center justify-between px-4 lg:px-8">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 hover:bg-slate-800 rounded-lg">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <h2 id="page-title" class="text-base lg:text-lg font-bold">Dashboard</h2>
+            </div>
+            <div class="flex items-center gap-2 lg:gap-4">
+                <button onclick="App.navigate('search')" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400" title="Search">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                </button>
+                <div id="header-user-profile" class="hidden lg:flex items-center gap-3 pl-4 border-l border-slate-700"></div>
+            </div>
+        </header>
+
+        <section id="app-content" class="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full"></section>
+    </main>
+
+    <!-- Modal Container -->
+    <div id="modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+        <div class="glass w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl animate-slide-up" id="modal-content"></div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[200] space-y-2"></div>
+
+    <script>
+    /* ============================================
+       1. CONFIGURATION & DATABASE LAYER
+       ============================================ */
+    const CONFIG = {
+        databaseType: "indexedDB",
+        dbName: "CricketProDB_v2",
+        version: 1,
+        stores: ['players', 'teams', 'tournaments', 'matches', 'registrations', 'settings', 'sessions'],
+        defaultAdmin: { username: "admin", password: "admin123" }
+    };
+
+    const DB = {
+        _db: null,
+        async init() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(CONFIG.dbName, CONFIG.version);
+                req.onerror = () => reject(req.error);
+                req.onsuccess = () => { this._db = req.result; resolve(); };
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    CONFIG.stores.forEach(storeName => {
+                        if (!db.objectStoreNames.contains(storeName)) {
+                            db.createObjectStore(storeName, { keyPath: "id", autoIncrement: true });
+                        }
+                    });
+                };
+            });
+        },
+        _tx(storeName, mode = 'readonly') {
+            return this._db.transaction(storeName, mode).objectStore(storeName);
+        },
+        async add(storeName, data) {
+            return new Promise((res, rej) => {
+                const r = this._tx(storeName, 'readwrite').add(data);
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => rej(r.error);
+            });
+        },
+        async put(storeName, data) {
+            return new Promise((res, rej) => {
+                const r = this._tx(storeName, 'readwrite').put(data);
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => rej(r.error);
+            });
+        },
+        async getAll(storeName) {
+            return new Promise((res, rej) => {
+                const r = this._tx(storeName).getAll();
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => rej(r.error);
+            });
+        },
+        async delete(storeName, id) {
+            return new Promise((res, rej) => {
+                const r = this._tx(storeName, 'readwrite').delete(id);
+                r.onsuccess = () => res();
+                r.onerror = () => rej(r.error);
+            });
+        },
+        async clear(storeName) {
+            return new Promise((res, rej) => {
+                const r = this._tx(storeName, 'readwrite').clear();
+                r.onsuccess = () => res();
+                r.onerror = () => rej(r.error);
+            });
+        }
+    };
+
+    /* ============================================
+       2. STATE MANAGEMENT
+       ============================================ */
+    const State = {
+        data: {
+            players: [],
+            teams: [],
+            matches: [],
+            tournaments: [],
+            registrations: [],
+            settings: {
+                upiId: "cricketpro@upi",
+                accountName: "Cricket League Manager",
+                qrCode: "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=cricketpro@upi&pn=CricketPro",
+                registrationFee: 500,
+                paymentsEnabled: true
+            }
+        },
+        user: null,
+        currentView: 'home',
+        scoring: { matchId: null, innings: 1, striker: null, nonStriker: null, bowler: null },
+
+        async refresh() {
+            this.data.players = await DB.getAll('players');
+            this.data.teams = await DB.getAll('teams');
+            this.data.matches = await DB.getAll('matches');
+            this.data.tournaments = await DB.getAll('tournaments');
+            this.data.registrations = await DB.getAll('registrations');
+            const sets = await DB.getAll('settings');
+            if (sets.length > 0) this.data.settings = { ...this.data.settings, ...sets[0] };
+        }
+    };
+
+    /* ============================================
+       3. UI UTILITIES
+       ============================================ */
+    const UI = {
+        toast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'border-blue-500 bg-blue-500/10 text-blue-400',
+                success: 'border-green-500 bg-green-500/10 text-green-400',
+                error: 'border-red-500 bg-red-500/10 text-red-400',
+                warning: 'border-yellow-500 bg-yellow-500/10 text-yellow-400'
+            };
+            const icons = { info: 'info', success: 'check-circle', error: 'alert-circle', warning: 'alert-triangle' };
+            
+            const toast = document.createElement('div');
+            toast.className = `glass border-l-4 ${colors[type]} px-4 py-3 rounded-lg flex items-center gap-3 min-w-[300px] shadow-2xl animate-slide-up`;
+            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-5 h-5 flex-shrink-0"></i><p class="text-sm font-medium text-slate-100">${message}</p>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        },
+
+        modal(html) {
+            const m = document.getElementById('modal');
+            const c = document.getElementById('modal-content');
+            c.innerHTML = `<button onclick="UI.closeModal()" class="absolute top-4 right-4 p-2 hover:bg-slate-700 rounded-lg z-10"><i data-lucide="x" class="w-5 h-5"></i></button>${html}`;
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            lucide.createIcons();
+        },
+
+        closeModal() {
+            const m = document.getElementById('modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        },
+
+        confirm(message, onConfirm) {
+            this.modal(`
+                <div class="p-6 text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
+                        <i data-lucide="alert-triangle" class="w-8 h-8 text-red-500"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Are you sure?</h3>
+                    <p class="text-slate-400 mb-6">${message}</p>
+                    <div class="flex gap-3 justify-center">
+                        <button onclick="UI.closeModal()" class="px-6 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-medium">Cancel</button>
+                        <button onclick="UI.closeModal(); (${onConfirm.toString()})()" class="px-6 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 font-medium">Confirm</button>
+                    </div>
+                </div>
+            `);
+        }
+    };
+
+    /* ============================================
+       4. AUTHENTICATION
+       ============================================ */
+    const Auth = {
+        async init() {
+            const sessions = await DB.getAll('sessions');
+            if (sessions.length > 0) State.user = sessions[0];
+        },
+        async login(username, password) {
+            if (username === CONFIG.defaultAdmin.username && password === CONFIG.defaultAdmin.password) {
+                State.user = { role: 'admin', username: 'Administrator' };
+                // Clear old sessions and add new
+                const oldSessions = await DB.getAll('sessions');
+                for (let s of oldSessions) await DB.delete('sessions', s.id);
+                await DB.add('sessions', State.user);
+                UI.toast('Welcome back, Administrator!', 'success');
+                App.render();
+                App.navigate('dashboard');
+            } else {
+                UI.toast('Invalid credentials', 'error');
+            }
+        },
+        async logout() {
+            const sessions = await DB.getAll('sessions');
+            for (let s of sessions) await DB.delete('sessions', s.id);
+            State.user = null;
+            UI.toast('Logged out successfully', 'info');
+            App.render();
+            App.navigate('home');
+        }
+    };
+
+    /* ============================================
+       5. VIEW RENDERERS
+       ============================================ */
+    const Views = {
+        home() {
+            const live = State.data.matches.filter(m => m.status === 'live');
+            const upcoming = State.data.matches.filter(m => m.status === 'upcoming').slice(0, 4);
+            const featured = [...live, ...upcoming].slice(0, 3);
+            
+            return `
+                <div class="space-y-8 animate-slide-up">
+                    <div class="hero-gradient rounded-3xl p-8 lg:p-12 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl -mr-20 -mt-20"></div>
+                        <div class="relative z-10 max-w-3xl">
+                            <span class="inline-block px-3 py-1 bg-blue-500/20 border border-blue-500/30 rounded-full text-blue-300 text-xs font-bold mb-4 tracking-wider">SEASON 2026 LIVE</span>
+                            <h1 class="text-4xl lg:text-6xl font-black mb-4 leading-tight">Elevate Your <span class="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-300">Cricket League</span></h1>
+                            <p class="text-lg text-slate-300 mb-8 max-w-xl">Professional grade tournament management, ball-by-ball live scoring, and seamless player registrations all in one powerful platform.</p>
+                            <div class="flex flex-wrap gap-3">
+                                <button onclick="App.navigate('matches')" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-bold shadow-lg shadow-blue-600/30 transition-all">Explore Matches</button>
+                                <button onclick="App.navigate('players')" class="px-6 py-3 bg-white/10 hover:bg-white/15 backdrop-blur border border-white/20 rounded-xl font-bold transition-all">View Players</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        ${[
+                            { label: 'Total Players', value: State.data.players.length, icon: 'users', color: 'blue' },
+                            { label: 'Active Teams', value: State.data.teams.length, icon: 'shield', color: 'indigo' },
+                            { label: 'Live Matches', value: live.length, icon: 'radio', color: 'red' },
+                            { label: 'Revenue', value: '₹' + State.data.registrations.filter(r => r.paymentStatus === 'approved').reduce((a, b) => a + (b.amountPaid || 0), 0), icon: 'indian-rupee', color: 'green' }
+                        ].map(s => `
+                            <div class="glass rounded-2xl p-5 card-hover">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="w-10 h-10 rounded-lg bg-${s.color}-500/20 flex items-center justify-center">
+                                        <i data-lucide="${s.icon}" class="w-5 h-5 text-${s.color}-400"></i>
+                                    </div>
+                                </div>
+                                <p class="text-2xl font-black">${s.value}</p>
+                                <p class="text-xs text-slate-500 mt-1">${s.label}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold">Featured Matches</h2>
+                            <button onclick="App.navigate('matches')" class="text-sm text-blue-400 hover:text-blue-300">View all →</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            ${featured.length ? featured.map(m => this._matchCard(m)).join('') : `
+                                <div class="col-span-full glass rounded-2xl p-12 text-center">
+                                    <i data-lucide="calendar" class="w-12 h-12 text-slate-600 mx-auto mb-3"></i>
+                                    <p class="text-slate-500">No matches scheduled yet</p>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        },
+
+        login() {
+            return `
+                <div class="max-w-md mx-auto py-12 animate-slide-up">
+                    <div class="glass rounded-3xl p-8 shadow-2xl">
+                        <div class="text-center mb-8">
+                            <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/30">
+                                <i data-lucide="shield-check" class="w-8 h-8 text-white"></i>
+                            </div>
+                            <h2 class="text-2xl font-black mb-1">Admin Portal</h2>
+                            <p class="text-sm text-slate-400">Secure access for tournament officials</p>
+                        </div>
+                        <form onsubmit="event.preventDefault(); Auth.login(this.username.value, this.password.value)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">Username</label>
+                                <input type="text" name="username" required class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" placeholder="admin">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">Password</label>
+                                <input type="password" name="password" required class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" placeholder="••••••••">
+                            </div>
+                            <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-xl font-bold shadow-lg shadow-blue-600/30 transition-all">Sign In to Dashboard</button>
+                            <div class="text-center pt-4 border-t border-slate-800">
+                                <p class="text-xs text-slate-500">Default credentials: <span class="text-slate-300 font-mono">admin / admin123</span></p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+        },
+
+        dashboard() {
+            if (!State.user) return this.login();
+            const upcomingCount = State.data.matches.filter(m => m.status === 'upcoming').length;
+            const completedCount = State.data.matches.filter(m => m.status === 'completed').length;
+            const pendingPayments = State.data.registrations.filter(r => r.paymentStatus === 'pending').length;
+            const totalRevenue = State.data.registrations.filter(r => r.paymentStatus === 'approved').reduce((a, b) => a + (b.amountPaid || 0), 0);
+
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h1 class="text-3xl font-black mb-1">Welcome back, ${State.user.username}</h1>
+                            <p class="text-slate-400 text-sm">Here's what's happening in your tournament today</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="App.navigate('matches', null, 'new')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-bold text-sm flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> New Match</button>
+                            <button onclick="App.navigate('tournaments', null, 'new')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold text-sm flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4"></i> New Tournament</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        ${[
+                            { label: 'Total Players', value: State.data.players.length, sub: 'Active profiles', icon: 'users', color: 'blue' },
+                            { label: 'Total Teams', value: State.data.teams.length, sub: 'Registered squads', icon: 'shield', color: 'indigo' },
+                            { label: 'Live Matches', value: State.data.matches.filter(m => m.status === 'live').length, sub: 'In progress now', icon: 'radio', color: 'red' },
+                            { label: 'Tournament Revenue', value: '₹' + totalRevenue.toLocaleString(), sub: 'Approved payments', icon: 'trending-up', color: 'green' }
+                        ].map(s => `
+                            <div class="glass rounded-2xl p-5 stat-glow">
+                                <div class="flex items-start justify-between mb-3">
+                                    <div class="w-11 h-11 rounded-xl bg-${s.color}-500/20 flex items-center justify-center">
+                                        <i data-lucide="${s.icon}" class="w-5 h-5 text-${s.color}-400"></i>
+                                    </div>
+                                </div>
+                                <p class="text-2xl font-black">${s.value}</p>
+                                <p class="text-xs text-slate-500 mt-1">${s.label}</p>
+                                <p class="text-[10px] text-slate-600 mt-0.5">${s.sub}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 glass rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="font-bold text-lg">Recent Registrations</h3>
+                                <button onclick="App.navigate('payments')" class="text-xs text-blue-400 hover:underline">View all</button>
+                            </div>
+                            <div class="space-y-3">
+                                ${State.data.registrations.length ? [...State.data.registrations].reverse().slice(0, 5).map(r => {
+                                    const player = State.data.players.find(p => p.id === r.playerId);
+                                    const match = State.data.matches.find(m => m.id === r.matchId);
+                                    return `
+                                        <div class="flex items-center justify-between p-3 bg-slate-800/30 rounded-xl hover:bg-slate-800/50 transition-colors">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center font-bold text-blue-400">${player?.name?.[0] || '?'}</div>
+                                                <div>
+                                                    <p class="font-bold text-sm">${player?.name || 'Unknown Player'}</p>
+                                                    <p class="text-xs text-slate-500">${match?.ground || 'Match'} • UTR: ${r.utr || 'N/A'}</p>
+                                                </div>
+                                            </div>
+                                            <span class="px-2.5 py-1 text-[10px] font-bold rounded-full uppercase ${r.paymentStatus === 'approved' ? 'bg-green-500/10 text-green-400' : r.paymentStatus === 'rejected' ? 'bg-red-500/10 text-red-400' : 'bg-yellow-500/10 text-yellow-400'}">${r.paymentStatus}</span>
+                                        </div>
+                                    `;
+                                }).join('') : `<p class="text-center text-slate-500 py-8 text-sm">No registrations yet</p>`}
+                            </div>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div class="glass rounded-2xl p-6">
+                                <h3 class="font-bold text-lg mb-4">Quick Actions</h3>
+                                <div class="grid grid-cols-2 gap-3">
+                                    ${[
+                                        { icon: 'user-plus', label: 'Add Player', view: 'players', action: 'new', color: 'blue' },
+                                        { icon: 'shield-plus', label: 'New Team', view: 'teams', action: 'new', color: 'indigo' },
+                                        { icon: 'calendar-plus', label: 'Schedule', view: 'matches', action: 'new', color: 'green' },
+                                        { icon: 'settings', label: 'Settings', view: 'settings', color: 'slate' }
+                                    ].map(a => `
+                                        <button onclick="App.navigate('${a.view}'${a.action ? `, null, '${a.action}'` : ''})" class="p-3 bg-slate-800/50 hover:bg-slate-800 rounded-xl text-center transition-colors group">
+                                            <i data-lucide="${a.icon}" class="w-5 h-5 mx-auto mb-1.5 text-${a.color}-400 group-hover:scale-110 transition-transform"></i>
+                                            <span class="text-[10px] font-bold uppercase tracking-wide">${a.label}</span>
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="glass rounded-2xl p-6">
+                                <h3 class="font-bold text-lg mb-4">Tournament Status</h3>
+                                <div class="space-y-3 text-sm">
+                                    <div class="flex justify-between"><span class="text-slate-400">Active Tournaments</span><span class="font-bold">${State.data.tournaments.length}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400">Upcoming Matches</span><span class="font-bold">${upcomingCount}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400">Completed Matches</span><span class="font-bold">${completedCount}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400">Pending Payments</span><span class="font-bold text-yellow-400">${pendingPayments}</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        },
+
+        players() {
+            const isAdmin = !!State.user;
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h1 class="text-3xl font-black">Player Directory</h1>
+                            <p class="text-slate-400 text-sm mt-1">${State.data.players.length} registered players</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="player-search" oninput="Modules.Player.filter(this.value)" placeholder="Search players..." class="px-4 py-2 bg-slate-900/50 border border-slate-700 rounded-lg text-sm focus:border-blue-500 outline-none w-48">
+                            ${isAdmin ? `<button onclick="Modules.Player.form()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-bold text-sm flex items-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Add Player</button>` : ''}
+                        </div>
+                    </div>
+
+                    <div id="player-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${State.data.players.map(p => this._playerCard(p, isAdmin)).join('')}
+                    </div>
+                    ${!State.data.players.length ? `
+                        <div class="glass rounded-2xl p-12 text-center">
+                            <i data-lucide="users" class="w-16 h-16 text-slate-700 mx-auto mb-4"></i>
+                            <h3 class="text-xl font-bold mb-2">No players registered</h3>
+                            <p class="text-slate-500 text-sm mb-4">Get started by adding your first player</p>
+                            ${isAdmin ? `<button onclick="Modules.Player.form()" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-bold text-sm">Add First Player</button>` : ''}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        },
+
+        teams() {
+            const isAdmin = !!State.user;
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h1 class="text-3xl font-black">Teams</h1>
+                            <p class="text-slate-400 text-sm mt-1">${State.data.teams.length} active squads</p>
+                        </div>
+                        ${isAdmin ? `<button onclick="Modules.Team.form()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg font-bold text-sm flex items-center gap-2"><i data-lucide="shield-plus" class="w-4 h-4"></i> Create Team</button>` : ''}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${State.data.teams.map(t => this._teamCard(t, isAdmin)).join('')}
+                    </div>
+                    ${!State.data.teams.length ? `
+                        <div class="glass rounded-2xl p-12 text-center">
+                            <i data-lucide="shield" class="w-16 h-16 text-slate-700 mx-auto mb-4"></i>
+                            <p class="text-slate-500">No teams created yet</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        },
+
+        matches() {
+            const isAdmin = !!State.user;
+            const filter = window._matchFilter || 'all';
+            let matches = State.data.matches;
+            if (filter !== 'all') matches = matches.filter(m => m.status === filter);
+            
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h1 class="text-3xl font-black">Match Center</h1>
+                            <p class="text-slate-400 text-sm mt-1">${matches.length} matches</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <div class="flex gap-1 bg-slate-800/50 p-1 rounded-lg">
+                                ${['all', 'live', 'upcoming', 'completed'].map(f => `
+                                    <button onclick="window._matchFilter='${f}'; App.render()" class="px-3 py-1.5 text-xs font-bold rounded ${filter === f ? 'bg-blue-600' : 'text-slate-400 hover:text-white'}">${f.toUpperCase()}</button>
+                                `).join('')}
+                            </div>
+                            ${isAdmin ? `<button onclick="Modules.Match.form()" class="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg font-bold text-sm flex items-center gap-2"><i data-lucide="calendar-plus" class="w-4 h-4"></i> Schedule</button>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        ${matches.map(m => this._matchCard(m, true)).join('')}
+                    </div>
+                    ${!matches.length ? `
+                        <div class="glass rounded-2xl p-12 text-center">
+                            <i data-lucide="calendar" class="w-16 h-16 text-slate-700 mx-auto mb-4"></i>
+                            <p class="text-slate-500">No matches in this category</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        },
+
+        tournaments() {
+            const isAdmin = !!State.user;
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h1 class="text-3xl font-black">Tournaments</h1>
+                            <p class="text-slate-400 text-sm mt-1">${State.data.tournaments.length} competitions</p>
+                        </div>
+                        ${isAdmin ? `<button onclick="Modules.Tournament.form()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded-lg font-bold text-sm flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4"></i> New Tournament</button>` : ''}
+                    </div>
+                    <div class="space-y-4">
+                        ${State.data.tournaments.map(t => `
+                            <div class="glass rounded-2xl p-6 border-l-4 border-amber-500 card-hover">
+                                <div class="flex flex-col md:flex-row justify-between gap-4">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-2 mb-2">
+                                            <span class="px-2.5 py-0.5 bg-amber-500/10 text-amber-400 text-[10px] font-bold rounded-full uppercase tracking-wider">${t.type}</span>
+                                            <span class="text-xs text-slate-500">${t.startDate} → ${t.endDate}</span>
+                                        </div>
+                                        <h3 class="text-2xl font-black mb-3">${t.name}</h3>
+                                        <div class="flex flex-wrap gap-6 text-sm">
+                                            <div><span class="text-slate-500 text-xs block">Teams</span><span class="font-bold">${State.data.teams.length}</span></div>
+                                            <div><span class="text-slate-500 text-xs block">Matches</span><span class="font-bold">${State.data.matches.length}</span></div>
+                                            <div><span class="text-slate-500 text-xs block">Prize Pool</span><span class="font-bold text-green-400">₹${(t.prizePool || 0).toLocaleString()}</span></div>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col gap-2">
+                                        <button onclick="Modules.Tournament.standings(${t.id})" class="px-4 py-2 bg-white text-slate-900 hover:bg-slate-200 rounded-lg font-bold text-sm">View Standings</button>
+                                        ${isAdmin ? `<button onclick="Modules.Tournament.delete(${t.id})" class="px-4 py-2 bg-red-600/10 text-red-400 hover:bg-red-600/20 rounded-lg font-bold text-sm">Delete</button>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${!State.data.tournaments.length ? `
+                        <div class="glass rounded-2xl p-12 text-center">
+                            <i data-lucide="trophy" class="w-16 h-16 text-slate-700 mx-auto mb-4"></i>
+                            <p class="text-slate-500">No tournaments created yet</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        },
+
+        payments() {
+            if (!State.user) return this.login();
+            const stats = {
+                total: State.data.registrations.reduce((acc, r) => acc + (r.amountPaid || 0), 0),
+                pending: State.data.registrations.filter(r => r.paymentStatus === 'pending').length,
+                approved: State.data.registrations.filter(r => r.paymentStatus === 'approved').length,
+                rejected: State.data.registrations.filter(r => r.paymentStatus === 'rejected').length
+            };
+
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <div>
+                        <h1 class="text-3xl font-black">Payments & Revenue</h1>
+                        <p class="text-slate-400 text-sm mt-1">Manage registrations and payment verifications</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        ${[
+                            { label: 'Total Revenue', value: '₹' + stats.total.toLocaleString(), color: 'green', icon: 'indian-rupee' },
+                            { label: 'Pending', value: stats.pending, color: 'yellow', icon: 'clock' },
+                            { label: 'Approved', value: stats.approved, color: 'blue', icon: 'check-circle' },
+                            { label: 'Rejected', value: stats.rejected, color: 'red', icon: 'x-circle' }
+                        ].map(s => `
+                            <div class="glass rounded-2xl p-5">
+                                <div class="w-10 h-10 rounded-lg bg-${s.color}-500/20 flex items-center justify-center mb-3">
+                                    <i data-lucide="${s.icon}" class="w-5 h-5 text-${s.color}-400"></i>
+                                </div>
+                                <p class="text-2xl font-black">${s.value}</p>
+                                <p class="text-xs text-slate-500 mt-1">${s.label}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="glass rounded-2xl overflow-hidden">
+                        <div class="p-5 border-b border-white/5 flex justify-between items-center">
+                            <h3 class="font-bold">Verification Queue</h3>
+                            <button onclick="App.navigate('settings')" class="text-xs text-blue-400 hover:underline">Payment Settings</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-800/30">
+                                    <tr>
+                                        <th class="p-4 text-xs font-bold text-slate-400 uppercase">Player</th>
+                                        <th class="p-4 text-xs font-bold text-slate-400 uppercase">Match</th>
+                                        <th class="p-4 text-xs font-bold text-slate-400 uppercase">UTR</th>
+                                        <th class="p-4 text-xs font-bold text-slate-400 uppercase">Amount</th>
+                                        <th class="p-4 text-xs font-bold text-slate-400 uppercase">Status</th>
+                                        <th class="p-4 text-xs font-bold text-slate-400 uppercase text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5">
+                                    ${State.data.registrations.length ? State.data.registrations.map(r => {
+                                        const player = State.data.players.find(p => p.id === r.playerId);
+                                        const match = State.data.matches.find(m => m.id === r.matchId);
+                                        return `
+                                            <tr class="table-row transition-colors">
+                                                <td class="p-4"><span class="font-bold">${player?.name || 'Unknown'}</span></td>
+                                                <td class="p-4 text-slate-400 text-xs">${match?.ground || 'N/A'}</td>
+                                                <td class="p-4 font-mono text-xs text-blue-400">${r.utr || 'N/A'}</td>
+                                                <td class="p-4 font-bold">₹${r.amountPaid || 0}</td>
+                                                <td class="p-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${r.paymentStatus === 'approved' ? 'bg-green-500/10 text-green-400' : r.paymentStatus === 'rejected' ? 'bg-red-500/10 text-red-400' : 'bg-yellow-500/10 text-yellow-400'}">${r.paymentStatus}</span></td>
+                                                <td class="p-4 text-right">
+                                                    ${r.paymentStatus === 'pending' ? `
+                                                        <div class="flex justify-end gap-2">
+                                                            <button onclick="Modules.Payment.verify(${r.id}, 'approved')" class="p-1.5 bg-green-500/20 text-green-400 hover:bg-green-500 hover:text-white rounded transition-all"><i data-lucide="check" class="w-3.5 h-3.5"></i></button>
+                                                            <button onclick="Modules.Payment.verify(${r.id}, 'rejected')" class="p-1.5 bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white rounded transition-all"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                                        </div>
+                                                    ` : '<span class="text-xs text-slate-600">Done</span>'}
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('') : `<tr><td colspan="6" class="p-12 text-center text-slate-500">No payments to verify</td></tr>`}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        },
+
+        settings() {
+            if (!State.user) return this.login();
+            const s = State.data.settings;
+            return `
+                <div class="space-y-6 animate-slide-up max-w-4xl">
+                    <div>
+                        <h1 class="text-3xl font-black">System Settings</h1>
+                        <p class="text-slate-400 text-sm mt-1">Configure payment gateway and data management</p>
+                    </div>
+
+                    <div class="glass rounded-2xl p-6">
+                        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="credit-card" class="w-5 h-5 text-blue-400"></i> Payment Configuration</h3>
+                        <form onsubmit="event.preventDefault(); Modules.Settings.savePayment(this)" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">UPI ID</label>
+                                    <input type="text" name="upiId" value="${s.upiId}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Account Name</label>
+                                    <input type="text" name="accountName" value="${s.accountName}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Registration Fee (₹)</label>
+                                    <input type="number" name="registrationFee" value="${s.registrationFee}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">QR Code URL</label>
+                                    <input type="text" name="qrCode" value="${s.qrCode}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none text-xs">
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg">
+                                <input type="checkbox" name="paymentsEnabled" id="pay-en" ${s.paymentsEnabled ? 'checked' : ''} class="w-4 h-4 rounded">
+                                <label for="pay-en" class="text-sm font-medium">Enable Public Registrations</label>
+                            </div>
+                            <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg font-bold text-sm">Save Settings</button>
+                        </form>
+                    </div>
+
+                    <div class="glass rounded-2xl p-6">
+                        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i data-lucide="database" class="w-5 h-5 text-purple-400"></i> Data Management</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-4 bg-slate-800/30 rounded-xl">
+                                <h4 class="font-bold mb-1">Export Backup</h4>
+                                <p class="text-xs text-slate-500 mb-3">Download all data as JSON</p>
+                                <button onclick="Modules.Settings.exportData()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-bold flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Export</button>
+                            </div>
+                            <div class="p-4 bg-slate-800/30 rounded-xl">
+                                <h4 class="font-bold mb-1">Import Backup</h4>
+                                <p class="text-xs text-slate-500 mb-3">Restore from JSON file</p>
+                                <label class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-bold cursor-pointer inline-flex items-center gap-2">
+                                    <i data-lucide="upload" class="w-4 h-4"></i> Import
+                                    <input type="file" hidden accept=".json" onchange="Modules.Settings.importData(event)">
+                                </label>
+                            </div>
+                            <div class="p-4 bg-red-900/10 border border-red-900/30 rounded-xl md:col-span-2">
+                                <h4 class="font-bold mb-1 text-red-400">Danger Zone</h4>
+                                <p class="text-xs text-slate-500 mb-3">Permanently delete all data and reset the system</p>
+                                <button onclick="Modules.Settings.resetData()" class="px-4 py-2 bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white rounded-lg text-sm font-bold">Reset Everything</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        },
+
+        scoring(matchId) {
+            const match = State.data.matches.find(m => m.id === matchId);
+            if (!match) return `<div class="text-center py-12"><p>Match not found</p></div>`;
+            
+            const teamA = State.data.teams.find(t => t.id === match.teamAId) || { name: 'Team A' };
+            const teamB = State.data.teams.find(t => t.id === match.teamBId) || { name: 'Team B' };
+            const isAdmin = !!State.user;
+            const score = State.scoring.innings === 1 ? match.scoreA : match.scoreB;
+            const battingTeam = State.scoring.innings === 1 ? teamA : teamB;
+            const validBalls = (score.balls || []).filter(b => b !== 'WD' && b !== 'NB').length;
+            const overs = Math.floor(validBalls / 6) + '.' + (validBalls % 6);
+            
+            return `
+                <div class="space-y-6 animate-slide-up">
+                    <div class="live-gradient rounded-3xl p-6 lg:p-8 relative overflow-hidden border border-white/5">
+                        <div class="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl"></div>
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start mb-6">
+                                <div>
+                                    <span class="px-2.5 py-0.5 bg-red-500/20 text-red-400 text-[10px] font-bold rounded-full uppercase tracking-wider inline-flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse-live"></span> ${match.status}
+                                    </span>
+                                    <p class="text-slate-400 text-xs mt-2">${match.type} • ${match.ground} • ${match.date}</p>
+                                </div>
+                                ${isAdmin ? `<button onclick="Modules.Match.complete(${match.id})" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-xs font-bold">End Match</button>` : ''}
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="text-center md:text-left">
+                                    <h2 class="text-xl lg:text-2xl font-black">${battingTeam.name}</h2>
+                                    <p class="text-xs text-slate-500">Batting</p>
+                                </div>
+                                <div class="text-center md:text-right">
+                                    <div class="text-5xl lg:text-6xl font-black tracking-tighter">${score.runs}/${score.wickets}</div>
+                                    <p class="text-sm text-slate-400">Overs: <span class="font-bold text-white">${overs}</span> / ${match.overs}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        ${isAdmin ? `
+                            <div class="glass rounded-2xl p-5">
+                                <h3 class="font-bold mb-4 flex items-center gap-2"><i data-lucide="edit-3" class="w-4 h-4 text-blue-400"></i> Ball Entry</h3>
+                                <div class="grid grid-cols-3 gap-2 mb-3">
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 0)" class="p-3 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold text-lg">0</button>
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 1)" class="p-3 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold text-lg">1</button>
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 2)" class="p-3 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold text-lg">2</button>
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 3)" class="p-3 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold text-lg">3</button>
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 4)" class="p-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-bold text-lg">4</button>
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 6)" class="p-3 bg-indigo-600 hover:bg-indigo-700 rounded-lg font-bold text-lg">6</button>
+                                </div>
+                                <div class="grid grid-cols-3 gap-2 mb-3">
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 'WD')" class="p-2.5 bg-yellow-600/20 text-yellow-400 hover:bg-yellow-600 rounded-lg font-bold text-sm">WD</button>
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 'NB')" class="p-2.5 bg-orange-600/20 text-orange-400 hover:bg-orange-600 rounded-lg font-bold text-sm">NB</button>
+                                    <button onclick="Modules.Scoring.ball(${match.id}, 'W')" class="p-2.5 bg-red-600 hover:bg-red-700 rounded-lg font-bold text-sm">W</button>
+                                </div>
+                                <div class="space-y-2">
+                                    <button onclick="Modules.Scoring.switchInnings(${match.id})" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold">Switch Innings</button>
+                                    <button onclick="Modules.Scoring.undo(${match.id})" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold">Undo Last Ball</button>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <div class="${isAdmin ? 'lg:col-span-2' : 'lg:col-span-3'} space-y-4">
+                            <div class="glass rounded-2xl overflow-hidden">
+                                <div class="p-4 bg-slate-800/30 border-b border-white/5">
+                                    <h3 class="font-bold text-sm">This Over</h3>
+                                </div>
+                                <div class="p-4 flex flex-wrap gap-2">
+                                    ${(score.balls || []).slice(-12).map(b => `
+                                        <div class="w-9 h-9 rounded-full ${b === 'W' ? 'bg-red-600' : b === '4' ? 'bg-blue-600' : b === '6' ? 'bg-indigo-600' : b === 'WD' || b === 'NB' ? 'bg-yellow-600' : 'bg-slate-700'} flex items-center justify-center font-bold text-xs">${b}</div>
+                                    `).join('') || '<p class="text-xs text-slate-500">No balls bowled yet</p>'}
+                                </div>
+                            </div>
+
+                            <div class="glass rounded-2xl overflow-hidden">
+                                <div class="p-4 bg-slate-800/30 border-b border-white/5">
+                                    <h3 class="font-bold text-sm">Scorecard - ${battingTeam.name}</h3>
+                                </div>
+                                <table class="w-full text-sm">
+                                    <thead class="bg-slate-900/30 text-xs text-slate-400">
+                                        <tr>
+                                            <th class="p-3 text-left">Batter</th>
+                                            <th class="p-3 text-center">R</th>
+                                            <th class="p-3 text-center">B</th>
+                                            <th class="p-3 text-center">4s</th>
+                                            <th class="p-3 text-center">6s</th>
+                                            <th class="p-3 text-right">SR</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-white/5">
+                                        <tr><td class="p-3 font-medium">Batter 1 *</td><td class="p-3 text-center">--</td><td class="p-3 text-center">--</td><td class="p-3 text-center">--</td><td class="p-3 text-center">--</td><td class="p-3 text-right">--</td></tr>
+                                        <tr><td class="p-3 font-medium">Batter 2</td><td class="p-3 text-center">--</td><td class="p-3 text-center">--</td><td class="p-3 text-center">--</td><td class="p-3 text-center">--</td><td class="p-3 text-right">--</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        },
+
+        registration(matchId) {
+            const match = State.data.matches.find(m => m.id === matchId);
+            if (!match) return `<div class="text-center py-12"><p>Match not found</p></div>`;
+            if (!State.data.settings.paymentsEnabled) {
+                return `<div class="max-w-md mx-auto glass rounded-2xl p-8 text-center"><i data-lucide="lock" class="w-12 h-12 text-slate-600 mx-auto mb-3"></i><h3 class="font-bold text-lg">Registrations Closed</h3><p class="text-slate-500 text-sm mt-2">Please contact the administrator</p></div>`;
+            }
+            
+            const s = State.data.settings;
+            return `
+                <div class="max-w-5xl mx-auto space-y-6 animate-slide-up">
+                    <div class="glass rounded-2xl p-6 bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-blue-500/20">
+                        <h1 class="text-2xl font-black mb-1">Match Registration</h1>
+                        <p class="text-slate-400 text-sm">${match.type} at ${match.ground} • ${match.date} ${match.time || ''}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass rounded-2xl p-6">
+                            <h3 class="font-bold mb-4">Player Information</h3>
+                            <form onsubmit="event.preventDefault(); Modules.Payment.register(${match.id}, this)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Select Player</label>
+                                    <select name="playerId" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none">
+                                        <option value="">-- Choose Profile --</option>
+                                        ${State.data.players.map(p => `<option value="${p.id}">${p.name} (${p.role})</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">UTR / Transaction Reference</label>
+                                    <input type="text" name="utr" required placeholder="Enter 12-digit UTR number" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none">
+                                    <p class="text-[10px] text-slate-500 mt-1">Pay via QR on the right, then enter your UTR here</p>
+                                </div>
+                                <div class="p-4 bg-slate-800/50 rounded-xl">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm">Registration Fee</span>
+                                        <span class="text-2xl font-black text-green-400">₹${s.registrationFee}</span>
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-xl font-bold">Submit Registration</button>
+                            </form>
+                        </div>
+
+                        <div class="glass rounded-2xl p-6 text-center">
+                            <h3 class="font-bold mb-4">Scan to Pay</h3>
+                            <div class="bg-white p-4 rounded-2xl inline-block mb-4 shadow-2xl">
+                                <img src="${s.qrCode}" alt="QR" class="w-48 h-48">
+                            </div>
+                            <div class="space-y-3">
+                                <div class="bg-slate-800/50 p-3 rounded-xl flex items-center justify-between text-left">
+                                    <div>
+                                        <p class="text-[10px] text-slate-500 uppercase font-bold">UPI ID</p>
+                                        <p class="font-bold text-sm">${s.upiId}</p>
+                                    </div>
+                                    <button type="button" onclick="navigator.clipboard.writeText('${s.upiId}'); UI.toast('UPI ID copied!', 'success')" class="p-2 hover:bg-slate-700 rounded-lg"><i data-lucide="copy" class="w-4 h-4 text-blue-400"></i></button>
+                                </div>
+                                <a href="upi://pay?pa=${s.upiId}&pn=${encodeURIComponent(s.accountName)}&am=${s.registrationFee}" class="block w-full py-3 bg-green-600/10 text-green-400 border border-green-600/30 rounded-xl font-bold hover:bg-green-600/20">Open UPI App</a>
+                                <p class="text-xs text-slate-500">Account: <span class="text-slate-300 font-medium">${s.accountName}</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        },
+
+        search() {
+            const query = (window._searchQuery || '').toLowerCase();
+            const players = State.data.players.filter(p => p.name.toLowerCase().includes(query));
+            const teams = State.data.teams.filter(t => t.name.toLowerCase().includes(query));
+            const matches = State.data.matches.filter(m => m.ground?.toLowerCase().includes(query) || m.type?.toLowerCase().includes(query));
+            
+            return `
+                <div class="space-y-6 animate-slide-up max-w-4xl mx-auto">
+                    <div>
+                        <h1 class="text-3xl font-black mb-4">Search</h1>
+                        <input type="text" autofocus oninput="window._searchQuery=this.value; App.render()" placeholder="Search players, teams, matches..." value="${window._searchQuery || ''}" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-5 py-3 focus:border-blue-500 outline-none">
+                    </div>
+                    ${!query ? '' : `
+                        <div class="space-y-4">
+                            ${players.length ? `
+                                <div class="glass rounded-2xl p-5">
+                                    <h3 class="font-bold mb-3 text-sm text-slate-400 uppercase">Players (${players.length})</h3>
+                                    <div class="space-y-2">${players.map(p => `<div class="p-3 bg-slate-800/30 rounded-lg flex justify-between"><span>${p.name}</span><span class="text-xs text-blue-400">${p.role}</span></div>`).join('')}</div>
+                                </div>
+                            ` : ''}
+                            ${teams.length ? `
+                                <div class="glass rounded-2xl p-5">
+                                    <h3 class="font-bold mb-3 text-sm text-slate-400 uppercase">Teams (${teams.length})</h3>
+                                    <div class="space-y-2">${teams.map(t => `<div class="p-3 bg-slate-800/30 rounded-lg">${t.name}</div>`).join('')}</div>
+                                </div>
+                            ` : ''}
+                            ${matches.length ? `
+                                <div class="glass rounded-2xl p-5">
+                                    <h3 class="font-bold mb-3 text-sm text-slate-400 uppercase">Matches (${matches.length})</h3>
+                                    <div class="space-y-2">${matches.map(m => `<div class="p-3 bg-slate-800/30 rounded-lg flex justify-between"><span>${m.ground}</span><span class="text-xs text-slate-400">${m.status}</span></div>`).join('')}</div>
+                                </div>
+                            ` : ''}
+                            ${!players.length && !teams.length && !matches.length ? '<p class="text-center text-slate-500 py-8">No results found</p>' : ''}
+                        </div>
+                    `}
+                </div>
+            `;
+        },
+
+        _playerCard(p, isAdmin) {
+            return `
+                <div class="glass rounded-2xl p-5 card-hover">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500/30 to-indigo-500/30 flex items-center justify-center font-black text-xl text-blue-300 border border-blue-500/20">${p.name?.[0] || '?'}</div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold truncate">${p.name}</h3>
+                            <p class="text-xs text-blue-400 font-medium uppercase tracking-wider">${p.role || 'Player'}</p>
+                            ${p.email ? `<p class="text-xs text-slate-500 truncate mt-1">${p.email}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/5">
+                        <div class="text-center"><p class="text-lg font-black">${p.runs || 0}</p><p class="text-[10px] text-slate-500 uppercase font-bold">Runs</p></div>
+                        <div class="text-center"><p class="text-lg font-black text-green-400">${p.wickets || 0}</p><p class="text-[10px] text-slate-500 uppercase font-bold">Wkts</p></div>
+                        <div class="text-center"><p class="text-lg font-black text-blue-400">${p.matches || 0}</p><p class="text-[10px] text-slate-500 uppercase font-bold">M</p></div>
+                    </div>
+                    ${isAdmin ? `
+                        <div class="flex gap-2 mt-4">
+                            <button onclick="Modules.Player.form(${p.id})" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold transition-colors">Edit</button>
+                            <button onclick="Modules.Player.delete(${p.id})" class="px-3 py-2 bg-red-600/10 text-red-400 hover:bg-red-600/20 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        },
+
+        _teamCard(t, isAdmin) {
+            return `
+                <div class="glass rounded-2xl p-5 card-hover border-t-2 border-indigo-500/50">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500/30 to-purple-500/30 flex items-center justify-center font-black text-xl text-indigo-300 border border-indigo-500/20">${t.name?.[0] || '?'}</div>
+                        <div>
+                            <h3 class="font-bold text-lg">${t.name}</h3>
+                            <p class="text-xs text-slate-400">Captain: ${t.captain || 'Not Set'}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="text-center p-2 bg-slate-800/30 rounded-lg"><p class="text-lg font-bold">${t.played || 0}</p><p class="text-[10px] text-slate-500 uppercase">P</p></div>
+                        <div class="text-center p-2 bg-slate-800/30 rounded-lg"><p class="text-lg font-bold text-green-400">${t.wins || 0}</p><p class="text-[10px] text-slate-500 uppercase">W</p></div>
+                        <div class="text-center p-2 bg-slate-800/30 rounded-lg"><p class="text-lg font-bold text-blue-400">${t.nrr || '0.00'}</p><p class="text-[10px] text-slate-500 uppercase">NRR</p></div>
+                    </div>
+                    ${isAdmin ? `
+                        <div class="flex gap-2 mt-4">
+                            <button onclick="Modules.Team.form(${t.id})" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold">Edit</button>
+                            <button onclick="Modules.Team.delete(${t.id})" class="px-3 py-2 bg-red-600/10 text-red-400 hover:bg-red-600/20 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        },
+
+        _matchCard(m, showActions) {
+            const teamA = State.data.teams.find(t => t.id === m.teamAId) || { name: 'TBD' };
+            const teamB = State.data.teams.find(t => m.teamBId === t.id) || { name: 'TBD' };
+            const statusColors = { live: 'text-red-400', upcoming: 'text-blue-400', completed: 'text-green-400' };
+            
+            return `
+                <div class="glass rounded-2xl p-5 card-hover">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="px-2 py-0.5 bg-slate-800 text-[10px] font-bold rounded uppercase tracking-wider text-slate-400">${m.type}</span>
+                        <span class="text-[10px] font-bold uppercase ${statusColors[m.status] || 'text-slate-400'} flex items-center gap-1.5">
+                            ${m.status === 'live' ? '<span class="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse-live"></span>' : ''}${m.status}
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div class="flex-1 text-center">
+                            <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-slate-800 flex items-center justify-center font-black">${teamA.name[0]}</div>
+                            <p class="font-bold text-sm truncate">${teamA.name}</p>
+                        </div>
+                        <div class="text-slate-600 font-black italic text-xs">VS</div>
+                        <div class="flex-1 text-center">
+                            <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-slate-800 flex items-center justify-center font-black">${teamB.name[0]}</div>
+                            <p class="font-bold text-sm truncate">${teamB.name}</p>
+                        </div>
+                    </div>
+                    <div class="text-center text-xs text-slate-500 border-t border-white/5 pt-3">
+                        <i data-lucide="map-pin" class="w-3 h-3 inline"></i> ${m.ground || 'TBD'} • ${m.date || 'TBD'}
+                    </div>
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="App.navigate('scoring', ${m.id})" class="flex-1 py-2 bg-blue-600/10 text-blue-400 hover:bg-blue-600/20 rounded-lg text-xs font-bold">View Scorecard</button>
+                        ${showActions && State.user && m.registrationEnabled ? `<button onclick="App.navigate('registration', ${m.id})" class="px-3 py-2 bg-green-600/10 text-green-400 hover:bg-green-600/20 rounded-lg"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+    };
+
+    /* ============================================
+       6. MODULES (CRUD OPERATIONS)
+       ============================================ */
+    const Modules = {
+        Player: {
+            form(id = null) {
+                const p = id ? State.data.players.find(x => x.id === id) : {};
+                UI.modal(`
+                    <div class="p-6">
+                        <h2 class="text-2xl font-black mb-6">${id ? 'Edit Player' : 'Add New Player'}</h2>
+                        <form onsubmit="event.preventDefault(); Modules.Player.save(this, ${id})" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Full Name *</label>
+                                    <input type="text" name="name" value="${p.name || ''}" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Role *</label>
+                                    <select name="role" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                        ${['Batsman', 'Bowler', 'All-Rounder', 'Wicket Keeper'].map(r => `<option ${p.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Age</label>
+                                    <input type="number" name="age" value="${p.age || ''}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Phone</label>
+                                    <input type="text" name="phone" value="${p.phone || ''}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Email</label>
+                                    <input type="email" name="email" value="${p.email || ''}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Photo URL</label>
+                                    <input type="text" name="photo" value="${p.photo || ''}" placeholder="https://..." class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-bold mt-4">${id ? 'Update Player' : 'Create Player'}</button>
+                        </form>
+                    </div>
+                `);
+            },
+            async save(form, id) {
+                const data = Object.fromEntries(new FormData(form).entries());
+                if (id) {
+                    const old = State.data.players.find(p => p.id === id);
+                    await DB.put('players', { ...old, ...data });
+                } else {
+                    await DB.add('players', { ...data, runs: 0, wickets: 0, matches: 0, createdAt: Date.now() });
+                }
+                UI.closeModal();
+                UI.toast(id ? 'Player updated' : 'Player added', 'success');
+                App.refresh();
+            },
+            async delete(id) {
+                UI.confirm('This will permanently delete the player profile.', async () => {
+                    await DB.delete('players', id);
+                    UI.toast('Player deleted', 'success');
+                    App.refresh();
+                });
+            },
+            filter(query) {
+                const grid = document.getElementById('player-grid');
+                const q = query.toLowerCase();
+                const filtered = State.data.players.filter(p => p.name.toLowerCase().includes(q) || p.role?.toLowerCase().includes(q));
+                grid.innerHTML = filtered.map(p => Views._playerCard(p, !!State.user)).join('');
+                lucide.createIcons();
+            }
+        },
+
+        Team: {
+            form(id = null) {
+                const t = id ? State.data.teams.find(x => x.id === id) : {};
+                UI.modal(`
+                    <div class="p-6">
+                        <h2 class="text-2xl font-black mb-6">${id ? 'Edit Team' : 'Create Team'}</h2>
+                        <form onsubmit="event.preventDefault(); Modules.Team.save(this, ${id})" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Team Name *</label>
+                                <input type="text" name="name" value="${t.name || ''}" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Captain Name</label>
+                                <input type="text" name="captain" value="${t.captain || ''}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                            </div>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Played</label>
+                                    <input type="number" name="played" value="${t.played || 0}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Wins</label>
+                                    <input type="number" name="wins" value="${t.wins || 0}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">NRR</label>
+                                    <input type="text" name="nrr" value="${t.nrr || '0.00'}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 rounded-xl font-bold">${id ? 'Update Team' : 'Create Team'}</button>
+                        </form>
+                    </div>
+                `);
+            },
+            async save(form, id) {
+                const data = Object.fromEntries(new FormData(form).entries());
+                data.played = parseInt(data.played) || 0;
+                data.wins = parseInt(data.wins) || 0;
+                data.losses = parseInt(data.losses) || 0;
+                if (id) {
+                    const old = State.data.teams.find(t => t.id === id);
+                    await DB.put('teams', { ...old, ...data });
+                } else {
+                    await DB.add('teams', { ...data, losses: 0 });
+                }
+                UI.closeModal();
+                UI.toast(id ? 'Team updated' : 'Team created', 'success');
+                App.refresh();
+            },
+            async delete(id) {
+                UI.confirm('This will delete the team permanently.', async () => {
+                    await DB.delete('teams', id);
+                    UI.toast('Team deleted', 'success');
+                    App.refresh();
+                });
+            }
+        },
+
+        Match: {
+            form(id = null) {
+                const m = id ? State.data.matches.find(x => x.id === id) : {};
+                UI.modal(`
+                    <div class="p-6">
+                        <h2 class="text-2xl font-black mb-6">${id ? 'Edit Match' : 'Schedule Match'}</h2>
+                        <form onsubmit="event.preventDefault(); Modules.Match.save(this, ${id})" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Team A *</label>
+                                    <select name="teamAId" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                        <option value="">Select</option>
+                                        ${State.data.teams.map(t => `<option value="${t.id}" ${m.teamAId == t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Team B *</label>
+                                    <select name="teamBId" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                        <option value="">Select</option>
+                                        ${State.data.teams.map(t => `<option value="${t.id}" ${m.teamBId == t.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Match Type</label>
+                                    <select name="type" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                        ${['League Match', 'Friendly', 'Quarter Final', 'Semi Final', 'Final'].map(t => `<option ${m.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Overs</label>
+                                    <input type="number" name="overs" value="${m.overs || 20}" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Ground / Venue *</label>
+                                <input type="text" name="ground" value="${m.ground || ''}" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Date *</label>
+                                    <input type="date" name="date" value="${m.date || ''}" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Time *</label>
+                                    <input type="time" name="time" value="${m.time || ''}" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 p-3 bg-slate-800/30 rounded-lg cursor-pointer">
+                                <input type="checkbox" name="registrationEnabled" ${m.registrationEnabled ? 'checked' : ''} class="w-4 h-4 rounded">
+                                <span class="text-sm">Enable Player Registrations</span>
+                            </label>
+                            <button type="submit" class="w-full py-3 bg-green-600 hover:bg-green-700 rounded-xl font-bold">${id ? 'Update Match' : 'Schedule Match'}</button>
+                        </form>
+                    </div>
+                `);
+            },
+            async save(form, id) {
+                const data = Object.fromEntries(new FormData(form).entries());
+                data.registrationEnabled = form.registrationEnabled.checked;
+                data.overs = parseInt(data.overs) || 20;
+                
+                if (id) {
+                    const old = State.data.matches.find(m => m.id === id);
+                    await DB.put('matches', { ...old, ...data });
+                } else {
+                    await DB.add('matches', {
+                        ...data,
+                        status: 'upcoming',
+                        scoreA: { runs: 0, wickets: 0, balls: [] },
+                        scoreB: { runs: 0, wickets: 0, balls: [] }
+                    });
+                }
+                UI.closeModal();
+                UI.toast(id ? 'Match updated' : 'Match scheduled', 'success');
+                App.refresh();
+            },
+            async delete(id) {
+                UI.confirm('Delete this match?', async () => {
+                    await DB.delete('matches', id);
+                    UI.toast('Match deleted', 'success');
+                    App.refresh();
+                });
+            },
+            async complete(id) {
+                UI.confirm('Mark this match as completed?', async () => {
+                    const match = State.data.matches.find(m => m.id === id);
+                    match.status = 'completed';
+                    await DB.put('matches', match);
+                    UI.toast('Match completed', 'success');
+                    App.refresh();
+                    App.navigate('matches');
+                });
+            }
+        },
+
+        Tournament: {
+            form() {
+                UI.modal(`
+                    <div class="p-6">
+                        <h2 class="text-2xl font-black mb-6">Create Tournament</h2>
+                        <form onsubmit="event.preventDefault(); Modules.Tournament.save(this)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Tournament Name *</label>
+                                <input type="text" name="name" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Type</label>
+                                    <select name="type" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                        <option>League</option><option>Knockout</option><option>Hybrid</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Prize Pool (₹)</label>
+                                    <input type="number" name="prizePool" value="0" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Start Date *</label>
+                                    <input type="date" name="startDate" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">End Date *</label>
+                                    <input type="date" name="endDate" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-amber-600 hover:bg-amber-700 rounded-xl font-bold">Create Tournament</button>
+                        </form>
+                    </div>
+                `);
+            },
+            async save(form) {
+                const data = Object.fromEntries(new FormData(form).entries());
+                data.prizePool = parseInt(data.prizePool) || 0;
+                await DB.add('tournaments', data);
+                UI.closeModal();
+                UI.toast('Tournament created', 'success');
+                App.refresh();
+            },
+            async delete(id) {
+                UI.confirm('Delete this tournament?', async () => {
+                    await DB.delete('tournaments', id);
+                    UI.toast('Tournament deleted', 'success');
+                    App.refresh();
+                });
+            },
+            standings(id) {
+                const tournament = State.data.tournaments.find(t => t.id === id);
+                const sorted = [...State.data.teams].sort((a, b) => ((b.wins || 0) * 2) - ((a.wins || 0) * 2));
+                UI.modal(`
+                    <div class="p-6">
+                        <h2 class="text-2xl font-black mb-1">${tournament.name}</h2>
+                        <p class="text-slate-400 text-sm mb-6">Points Table</p>
+                        <div class="overflow-hidden rounded-xl border border-white/10">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-800/50">
+                                    <tr>
+                                        <th class="p-3 text-xs font-bold uppercase text-slate-400">#</th>
+                                        <th class="p-3 text-xs font-bold uppercase text-slate-400">Team</th>
+                                        <th class="p-3 text-xs font-bold uppercase text-slate-400 text-center">P</th>
+                                        <th class="p-3 text-xs font-bold uppercase text-slate-400 text-center">W</th>
+                                        <th class="p-3 text-xs font-bold uppercase text-slate-400 text-center">L</th>
+                                        <th class="p-3 text-xs font-bold uppercase text-slate-400 text-center">NRR</th>
+                                        <th class="p-3 text-xs font-bold uppercase text-slate-400 text-center">Pts</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/5">
+                                    ${sorted.map((t, i) => `
+                                        <tr class="hover:bg-slate-800/30">
+                                            <td class="p-3 font-bold text-slate-500">${i + 1}</td>
+                                            <td class="p-3 font-bold">${t.name}</td>
+                                            <td class="p-3 text-center">${t.played || 0}</td>
+                                            <td class="p-3 text-center text-green-400">${t.wins || 0}</td>
+                                            <td class="p-3 text-center text-red-400">${t.losses || 0}</td>
+                                            <td class="p-3 text-center text-blue-400">${t.nrr || '0.00'}</td>
+                                            <td class="p-3 text-center font-black">${(t.wins || 0) * 2}</td>
+                                        </tr>
+                                    `).join('') || '<tr><td colspan="7" class="p-8 text-center text-slate-500">No teams</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `);
+            }
+        },
+
+        Payment: {
+            async register(matchId, form) {
+                const data = Object.fromEntries(new FormData(form).entries());
+                const reg = {
+                    matchId: parseInt(matchId),
+                    playerId: parseInt(data.playerId),
+                    utr: data.utr,
+                    amountPaid: State.data.settings.registrationFee,
+                    paymentStatus: 'pending',
+                    timestamp: Date.now()
+                };
+                await DB.add('registrations', reg);
+                UI.toast('Registration submitted for verification', 'success');
+                UI.closeModal();
+                App.refresh();
+                App.navigate('matches');
+            },
+            async verify(id, status) {
+                const reg = State.data.registrations.find(r => r.id === id);
+                reg.paymentStatus = status;
+                await DB.put('registrations', reg);
+                UI.toast(`Payment ${status}`, status === 'approved' ? 'success' : 'error');
+                App.refresh();
+            }
+        },
+
+        Settings: {
+            async savePayment(form) {
+                const data = Object.fromEntries(new FormData(form).entries());
+                data.registrationFee = parseInt(data.registrationFee);
+                data.paymentsEnabled = form.paymentsEnabled.checked;
+                
+                const existing = await DB.getAll('settings');
+                if (existing.length > 0) {
+                    await DB.put('settings', { ...existing[0], ...data });
+                } else {
+                    await DB.add('settings', data);
+                }
+                UI.toast('Settings saved', 'success');
+                App.refresh();
+            },
+            async exportData() {
+                const data = {};
+                for (const store of CONFIG.stores) {
+                    if (store !== 'sessions') data[store] = await DB.getAll(store);
+                }
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cricketpro_backup_${Date.now()}.json`;
+                a.click();
+                UI.toast('Backup downloaded', 'success');
+            },
+            async importData(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        for (const store of CONFIG.stores) {
+                            if (data[store] && store !== 'sessions') {
+                                await DB.clear(store);
+                                for (const item of data[store]) {
+                                    const { id, ...rest } = item;
+                                    await DB.add(store, rest);
+                                }
+                            }
+                        }
+                        UI.toast('Data restored successfully', 'success');
+                        setTimeout(() => location.reload(), 1000);
+                    } catch (err) {
+                        UI.toast('Invalid backup file', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            },
+            async resetData() {
+                UI.confirm('This will delete ALL data permanently. Continue?', async () => {
+                    for (const store of CONFIG.stores) {
+                        if (store !== 'sessions') await DB.clear(store);
+                    }
+                    UI.toast('System reset complete', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                });
+            }
+        },
+
+        Scoring: {
+            async ball(matchId, value) {
+                const match = State.data.matches.find(m => m.id === matchId);
+                if (match.status !== 'live') {
+                    match.status = 'live';
+                }
+                
+                const score = State.scoring.innings === 1 ? match.scoreA : match.scoreB;
+                
+                if (typeof value === 'number') {
+                    score.runs += value;
+                    score.balls.push(value);
+                } else if (value === 'WD' || value === 'NB') {
+                    score.runs += 1;
+                    score.balls.push(value);
+                } else if (value === 'W') {
+                    score.wickets += 1;
+                    score.balls.push('W');
+                }
+                
+                await DB.put('matches', match);
+                UI.toast(`+${value === 'W' ? 'Wicket' : value}`, 'success');
+                App.render();
+            },
+            async switchInnings(matchId) {
+                State.scoring.innings = State.scoring.innings === 1 ? 2 : 1;
+                UI.toast(`Switched to Innings ${State.scoring.innings}`, 'info');
+                App.render();
+            },
+            async undo(matchId) {
+                const match = State.data.matches.find(m => m.id === matchId);
+                const score = State.scoring.innings === 1 ? match.scoreA : match.scoreB;
+                if (!score.balls.length) return UI.toast('Nothing to undo', 'warning');
+                
+                const last = score.balls.pop();
+                if (typeof last === 'number') score.runs -= last;
+                else if (last === 'W') score.wickets = Math.max(0, score.wickets - 1);
+                else if (last === 'WD' || last === 'NB') score.runs = Math.max(0, score.runs - 1);
+                
+                await DB.put('matches', match);
+                App.render();
+            }
+        }
+    };
+
+    /* ============================================
+       7. APP CONTROLLER
+       ============================================ */
+    const App = {
+        async init() {
+            try {
+                await DB.init();
+                await Auth.init();
+                await this.seed();
+                await State.refresh();
+                this.render();
+            } catch (err) {
+                console.error('Init error:', err);
+                UI.toast('Failed to initialize database', 'error');
+            }
+        },
+
+        async seed() {
+            const players = await DB.getAll('players');
+            if (!players.length) {
+                const sample = [
+                    { name: 'Virat Kohli', role: 'Batsman', age: 35, email: 'virat@example.com', phone: '9876543210', runs: 12000, wickets: 4, matches: 254 },
+                    { name: 'Jasprit Bumrah', role: 'Bowler', age: 30, email: 'bumrah@example.com', phone: '9876543211', runs: 500, wickets: 250, matches: 120 },
+                    { name: 'Hardik Pandya', role: 'All-Rounder', age: 31, email: 'hardik@example.com', phone: '9876543212', runs: 3000, wickets: 100, matches: 95 },
+                    { name: 'Rishabh Pant', role: 'Wicket Keeper', age: 27, email: 'pant@example.com', phone: '9876543213', runs: 2500, wickets: 0, matches: 65 }
+                ];
+                for (const p of sample) await DB.add('players', p);
+
+                const teams = [
+                    { name: 'Mumbai Warriors', captain: 'Hardik Pandya', played: 14, wins: 9, losses: 5, nrr: '+0.85' },
+                    { name: 'Delhi Dynamos', captain: 'Rishabh Pant', played: 14, wins: 10, losses: 4, nrr: '+1.12' },
+                    { name: 'Bangalore Blasters', captain: 'Virat Kohli', played: 14, wins: 7, losses: 7, nrr: '+0.23' },
+                    { name: 'Chennai Champions', captain: 'Jasprit Bumrah', played: 14, wins: 11, losses: 3, nrr: '+1.45' }
+                ];
+                for (const t of teams) await DB.add('teams', t);
+
+                const tournaments = [
+                    { name: 'Premier League 2026', type: 'League', startDate: '2026-03-01', endDate: '2026-05-30', prizePool: 500000 },
+                    { name: 'Champions Trophy', type: 'Knockout', startDate: '2026-06-15', endDate: '2026-07-10', prizePool: 1000000 }
+                ];
+                for (const t of tournaments) await DB.add('tournaments', t);
+
+                const matches = [
+                    { teamAId: 1, teamBId: 2, type: 'League Match', overs: 20, ground: 'Wankhede Stadium', date: '2026-02-10', time: '19:30', status: 'upcoming', registrationEnabled: true, scoreA: { runs: 0, wickets: 0, balls: [] }, scoreB: { runs: 0, wickets: 0, balls: [] } },
+                    { teamAId: 3, teamBId: 4, type: 'Semi Final', overs: 20, ground: 'M. Chinnaswamy', date: '2026-02-08', time: '15:30', status: 'live', registrationEnabled: false, scoreA: { runs: 156, wickets: 4, balls: [1, 0, 4, 6, 1, 2, 'W', 0, 1, 4] }, scoreB: { runs: 89, wickets: 2, balls: [] } },
+                    { teamAId: 1, teamBId: 3, type: 'Friendly', overs: 10, ground: 'Eden Gardens', date: '2026-02-05', time: '14:00', status: 'completed', registrationEnabled: false, scoreA: { runs: 145, wickets: 6, balls: [] }, scoreB: { runs: 130, wickets: 8, balls: [] } }
+                ];
+                for (const m of matches) await DB.add('matches', m);
+            }
+        },
+
+        async refresh() {
+            await State.refresh();
+            this.render();
+        },
+
+        navigate(view, id = null, action = null) {
+            State.currentView = view;
+            window._matchFilter = 'all';
+            window._searchQuery = '';
+            if (window.innerWidth < 1024) toggleSidebar();
+            
+            if (action === 'new') {
+                if (view === 'players') return Modules.Player.form();
+                if (view === 'teams') return Modules.Team.form();
+                if (view === 'matches') return Modules.Match.form();
+                if (view === 'tournaments') return Modules.Tournament.form();
+            }
+            this.render();
+        },
+
+        render() {
+            this.renderNav();
+            const content = document.getElementById('app-content');
+            const viewRenderers = {
+                home: () => Views.home(),
+                login: () => Views.login(),
+                dashboard: () => Views.dashboard(),
+                players: () => Views.players(),
+                teams: () => Views.teams(),
+                matches: () => Views.matches(),
+                tournaments: () => Views.tournaments(),
+                payments: () => Views.payments(),
+                settings: () => Views.settings(),
+                search: () => Views.search()
+            };
+
+            let viewKey = State.currentView;
+            if (State.currentView === 'scoring' && State._currentMatchId) {
+                content.innerHTML = Views.scoring(State._currentMatchId);
+            } else if (State.currentView === 'registration' && State._currentMatchId) {
+                content.innerHTML = Views.registration(State._currentMatchId);
+            } else if (viewRenderers[viewKey]) {
+                content.innerHTML = viewRenderers[viewKey]();
+            } else {
+                content.innerHTML = Views.home();
+            }
+
+            const titles = {
+                home: 'Home', login: 'Sign In', dashboard: 'Dashboard',
+                players: 'Players', teams: 'Teams', matches: 'Match Center',
+                tournaments: 'Tournaments', payments: 'Payments', settings: 'Settings',
+                scoring: 'Live Scoring', registration: 'Register', search: 'Search'
+            };
+            document.getElementById('page-title').textContent = titles[State.currentView] || 'CricketPro';
+            lucide.createIcons();
+        },
+
+        renderNav() {
+            const nav = document.getElementById('main-nav');
+            const userContainer = document.getElementById('user-info-container');
+            const headerProfile = document.getElementById('header-user-profile');
+            
+            const links = [
+                { id: 'home', label: 'Home', icon: 'home' },
+                { id: 'matches', label: 'Matches', icon: 'calendar' },
+                { id: 'tournaments', label: 'Tournaments', icon: 'trophy' },
+                { id: 'teams', label: 'Teams', icon: 'shield' },
+                { id: 'players', label: 'Players', icon: 'users' }
+            ];
+            
+            if (State.user) {
+                links.push({ divider: true, label: 'Administration' });
+                links.push({ id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' });
+                links.push({ id: 'payments', label: 'Payments', icon: 'credit-card' });
+                links.push({ id: 'settings', label: 'Settings', icon: 'settings' });
+            }
+
+            nav.innerHTML = links.map(l => {
+                if (l.divider) return `<div class="pt-4 pb-2 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">${l.label}</div>`;
+                const isActive = State.currentView === l.id;
+                return `<a href="#" onclick="event.preventDefault(); App.navigate('${l.id}')" class="nav-link flex items-center gap-3 px-4 py-2.5 text-sm font-medium ${isActive ? 'active text-blue-400' : 'text-slate-400 hover:text-white hover:bg-white/5'} rounded-lg">
+                    <i data-lucide="${l.icon}" class="w-4 h-4"></i>
+                    <span>${l.label}</span>
+                </a>`;
+            }).join('');
+
+            if (State.user) {
+                userContainer.innerHTML = `
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold">A</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-bold text-sm truncate">${State.user.username}</p>
+                            <p class="text-[10px] text-slate-500 uppercase">${State.user.role}</p>
+                        </div>
+                    </div>
+                    <button onclick="Auth.logout()" class="w-full flex items-center justify-center gap-2 px-4 py-2 text-red-400 hover:bg-red-500/10 rounded-lg text-sm font-medium">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                    </button>
+                `;
+                headerProfile.innerHTML = `
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-sm">A</div>
+                    <div>
+                        <p class="text-sm font-bold">${State.user.username}</p>
+                        <p class="text-[10px] text-slate-500 uppercase">Admin</p>
+                    </div>
+                `;
+            } else {
+                headerProfile.innerHTML = '';
+            }
+        }
+    };
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        sidebar.classList.toggle('-translate-x-full');
+        overlay.classList.toggle('hidden');
+    }
+
+    // Initialize
+    App.init();
+    </script>
+</body>
+</html>
